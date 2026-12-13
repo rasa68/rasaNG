@@ -147,6 +147,9 @@ fun GroupPagerPage(
     locateTarget: LocateTarget?,
     doubleColumnDisplay: Boolean,
     searchQuery: String,
+    usageInfo: SubscriptionUsageInfo?,
+    groupTitle: String,
+    onOpenLink: (String) -> Unit,
     onSelectServer: (String) -> Unit,
     onEditServer: (String, ProfileItem) -> Unit,
     onShareServer: (String, ProfileItem) -> Unit,
@@ -176,19 +179,46 @@ fun GroupPagerPage(
         )
     }
 
-    ServerListPage(
-        rows = groupState.rows,
-        selectedGuid = selectedGuid,
-        locateTarget = groupLocateTarget,
-        canReorder = canReorder,
-        doubleColumnDisplay = doubleColumnDisplay,
-        actions = actions,
-        onLocateHandled = { groupLocateTarget?.let { mainViewModel.onAction(MainAction.LocateHandled(it)) } },
-        onMoveServer = { from, to ->
-            mainViewModel.onAction(MainAction.MoveServer(groupId, from, to))
-        },
-        contentPadding = contentPadding
-    )
+    // Kept outside the lazy list so the box stays fixed while the servers scroll.
+    if (usageInfo != null) {
+        Column(Modifier.fillMaxSize()) {
+            SubscriptionInfoCard(
+                info = usageInfo,
+                fallbackTitle = groupTitle,
+                onOpenLink = onOpenLink,
+                onRefresh = { mainViewModel.onAction(MainAction.UpdateGroupSubscription(groupId)) }
+            )
+            Box(Modifier.weight(1f)) {
+                ServerListPage(
+                    rows = groupState.rows,
+                    selectedGuid = selectedGuid,
+                    locateTarget = groupLocateTarget,
+                    canReorder = canReorder,
+                    doubleColumnDisplay = doubleColumnDisplay,
+                    actions = actions,
+                    onLocateHandled = { groupLocateTarget?.let { mainViewModel.onAction(MainAction.LocateHandled(it)) } },
+                    onMoveServer = { from, to ->
+                        mainViewModel.onAction(MainAction.MoveServer(groupId, from, to))
+                    },
+                    contentPadding = contentPadding
+                )
+            }
+        }
+    } else {
+        ServerListPage(
+            rows = groupState.rows,
+            selectedGuid = selectedGuid,
+            locateTarget = groupLocateTarget,
+            canReorder = canReorder,
+            doubleColumnDisplay = doubleColumnDisplay,
+            actions = actions,
+            onLocateHandled = { groupLocateTarget?.let { mainViewModel.onAction(MainAction.LocateHandled(it)) } },
+            onMoveServer = { from, to ->
+                mainViewModel.onAction(MainAction.MoveServer(groupId, from, to))
+            },
+            contentPadding = contentPadding
+        )
+    }
 }
 
 private class ServerRowActions(

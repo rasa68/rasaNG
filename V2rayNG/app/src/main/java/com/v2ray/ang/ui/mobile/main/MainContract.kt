@@ -50,6 +50,10 @@ sealed interface MainAction {
     data object RemoveInvalidServers : MainAction
     data object SortByTestResults : MainAction
     data object UpdateSubscriptions : MainAction
+    data class UpdateGroupSubscription(val groupId: String) : MainAction
+    data class EditSubscription(val groupId: String) : MainAction
+    data class DeleteSubscription(val groupId: String) : MainAction
+    data class OpenSubscriptionLink(val url: String) : MainAction
     data object ExportAll : MainAction
 
     data object ImportQRcode : MainAction

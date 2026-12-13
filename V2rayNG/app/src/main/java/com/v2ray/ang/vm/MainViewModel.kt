@@ -400,6 +400,11 @@ class MainViewModel(
             MainAction.RemoveInvalidServers -> removeInvalidServerAsync()
             MainAction.SortByTestResults -> sortByTestResultsAsync()
             MainAction.UpdateSubscriptions -> updateSubscriptionsOnly(uiState.value.selectedGroupId.ifEmpty { null })
+            is MainAction.UpdateGroupSubscription -> updateSubscriptionsOnly(action.groupId)
+            is MainAction.DeleteSubscription -> deleteSubscriptionGroup(action.groupId)
+            is MainAction.EditSubscription, is MainAction.OpenSubscriptionLink -> {
+                // Handled by Activity via its onAction lambda
+            }
             MainAction.ExportAll -> exportAllAsync()
             is MainAction.SelectGroup -> subscriptionIdChanged(action.groupId)
             is MainAction.SelectServer -> updateSelectedGuid(action.guid)
@@ -434,14 +439,6 @@ class MainViewModel(
             is MainAction.EditServer -> {
                 // Handled by Activity via its onAction lambda
             }
-        }
-    }
-
-    /** Removes a subscription group together with its profiles, then refreshes the tabs. */
-    private fun deleteSubscription(subId: String) {
-        viewModelScope.launch(ioDispatcher) {
-            SettingsManager.removeSubscriptionWithDefault(subId)
-            setupGroupTab(forceRefresh = true)
         }
     }
 
@@ -584,6 +581,9 @@ class MainViewModel(
                     GroupMapItem(
                         id = it.guid,
                         remarks = it.subscription.remarks,
+                        usageInfo = it.subscription.usageInfo?.let { info ->
+                            SubscriptionInfoParser.withWebPageFallback(info, it.subscription.url)
+                        },
                     )
                 }
                 val selectedGroup = resolveSelectedGroup(groups)
@@ -680,6 +680,14 @@ class MainViewModel(
                     toastError(R.string.toast_failure)
                 }
             }
+        }
+    }
+
+    /** Removes a subscription group together with its profiles, then refreshes the tabs. */
+    private fun deleteSubscriptionGroup(subId: String) {
+        viewModelScope.launch(ioDispatcher) {
+            SettingsManager.removeSubscriptionWithDefault(subId)
+            setupGroupTab(forceRefresh = true)
         }
     }
 

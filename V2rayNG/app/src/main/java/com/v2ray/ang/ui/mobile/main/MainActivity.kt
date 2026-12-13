@@ -1,6 +1,7 @@
 package com.v2ray.ang.ui.mobile.main
 
 import android.content.Intent
+import com.v2ray.ang.ui.mobile.SubEditActivity
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
@@ -17,6 +18,7 @@ import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.enums.PermissionType
 import com.v2ray.ang.extension.toast
+import com.v2ray.ang.handler.SubscriptionInfoParser
 import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.ui.mobile.AboutActivity
@@ -137,8 +139,18 @@ open class MainActivity : HelperBaseComponentActivity() {
 
             is MainAction.SelectServer -> setSelectServer(action.guid)
             is MainAction.EditServer -> editServer(action.guid, action.profile)
+            is MainAction.EditSubscription -> startActivity(
+                Intent(this, SubEditActivity::class.java).putExtra("subId", action.groupId)
+            )
+            is MainAction.OpenSubscriptionLink -> openSubscriptionLink(action.url)
             else -> mainViewModel.onAction(action)
         }
+    }
+
+    private fun openSubscriptionLink(url: String) {
+        // Links come from a remote panel, so only http(s) and tg:// are ever handed to ACTION_VIEW.
+        val safeUrl = SubscriptionInfoParser.sanitizeLink(url) ?: return
+        Utils.openUri(this, safeUrl)
     }
 
     private fun navigateTo(destination: MainDestination) {
