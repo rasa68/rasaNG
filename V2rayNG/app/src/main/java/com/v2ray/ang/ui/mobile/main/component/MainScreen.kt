@@ -1,16 +1,18 @@
 package com.v2ray.ang.ui.mobile.main.component
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
@@ -28,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -95,7 +98,8 @@ fun MainScreen(
     }
 
     val latestGroups by rememberUpdatedState(groups)
-    // Height of the floating connection bar, so the server lists can scroll clear of it.
+    // Heights of the floating bars, so the server lists and info box sit clear of them at rest.
+    var topTabBarHeightPx by remember { mutableIntStateOf(0) }
     var bottomBarHeightPx by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(pagerState) {
@@ -200,36 +204,27 @@ fun MainScreen(
             floatingActionButton = {},
         ) { innerPadding ->
             val layoutDirection = LocalLayoutDirection.current
-            val bottomBarHeight = with(LocalDensity.current) { bottomBarHeightPx.toDp() }
+            val density = LocalDensity.current
+            val showGroupTabs = groups.size > 1
+            val topTabBarHeight = if (showGroupTabs) {
+                with(density) { topTabBarHeightPx.toDp() }
+            } else {
+                0.dp
+            }
+            val bottomBarHeight = with(density) { bottomBarHeightPx.toDp() }
 
             Box(Modifier.fillMaxSize()) {
                 if (groups.isNotEmpty()) {
-                    Column(
+                    Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            // No bottom padding: the lists run behind the floating connection bar.
+                            // Lists and info box run behind both the floating tab bar and connection bar.
                             .padding(
                                 start = innerPadding.calculateStartPadding(layoutDirection),
                                 top = innerPadding.calculateTopPadding(),
                                 end = innerPadding.calculateEndPadding(layoutDirection)
                             )
                     ) {
-                        if (groups.size > 1) {
-                            GroupTabBar(
-                                groups = groups,
-                                selectedTabIndex = pagerState.currentPage.coerceIn(0, groups.lastIndex),
-                                mainViewModel = mainViewModel,
-                                onTabClick = { targetIndex ->
-                                    scope.launch {
-                                        pagerState.navigateToPageOptimized(
-                                            targetPage = targetIndex,
-                                            animateAdjacentPage = true
-                                        )
-                                    }
-                                }
-                            )
-                        }
-
                         HorizontalPager(
                             state = pagerState,
                             modifier = Modifier.fillMaxSize(),
@@ -260,11 +255,43 @@ fun MainScreen(
                                 onRemoveServer = removeServer,
                                 contentPadding = PaddingValues(
                                     start = 0.dp,
-                                    top = 0.dp,
+                                    top = topTabBarHeight,
                                     end = 0.dp,
                                     bottom = bottomBarHeight + 8.dp
                                 )
                             )
+                        }
+
+                        if (showGroupTabs) {
+                            val scrimColor = MaterialTheme.colorScheme.background
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .fillMaxWidth()
+                                    .background(
+                                        Brush.verticalGradient(
+                                            0.0f to scrimColor,
+                                            0.50f to scrimColor,
+                                            0.88f to scrimColor.copy(alpha = 0.40f),
+                                            1.0f to scrimColor.copy(alpha = 0f)
+                                        )
+                                    )
+                                    .onSizeChanged { topTabBarHeightPx = it.height }
+                            ) {
+                                GroupTabBar(
+                                    groups = groups,
+                                    selectedTabIndex = pagerState.currentPage.coerceIn(0, groups.lastIndex),
+                                    mainViewModel = mainViewModel,
+                                    onTabClick = { targetIndex ->
+                                        scope.launch {
+                                            pagerState.navigateToPageOptimized(
+                                                targetPage = targetIndex,
+                                                animateAdjacentPage = true
+                                            )
+                                        }
+                                    }
+                                )
+                            }
                         }
                     }
                 }

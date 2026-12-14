@@ -1,5 +1,6 @@
 package com.v2ray.ang.ui.mobile.main.component
 
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,6 +10,8 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,11 +36,29 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -45,6 +66,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -180,45 +202,175 @@ fun GroupPagerPage(
         )
     }
 
-    // Kept outside the lazy list so the box stays fixed while the servers scroll.
-    if (usageInfo != null) {
-        Column(Modifier.fillMaxSize()) {
-            SubscriptionInfoCard(
-                info = usageInfo,
-                fallbackTitle = groupTitle,
-                onOpenLink = onOpenLink,
-                onRefresh = { mainViewModel.onAction(MainAction.UpdateGroupSubscription(groupId)) }
-            )
-            Box(Modifier.weight(1f)) {
-                ServerListPage(
-                    rows = groupState.rows,
-                    selectedGuid = selectedGuid,
-                    locateTarget = groupLocateTarget,
-                    canReorder = canReorder,
-                    doubleColumnDisplay = doubleColumnDisplay,
-                    actions = actions,
-                    onLocateHandled = { groupLocateTarget?.let { mainViewModel.onAction(MainAction.LocateHandled(it)) } },
-                    onMoveServer = { from, to ->
-                        mainViewModel.onAction(MainAction.MoveServer(groupId, from, to))
-                    },
-                    contentPadding = contentPadding
-                )
-            }
-        }
-    } else {
+    val listState = rememberLazyListState()
+    val gridState = rememberLazyGridState()
+    val serverListContent: @Composable (PaddingValues) -> Unit = { effectivePadding ->
         ServerListPage(
             rows = groupState.rows,
             selectedGuid = selectedGuid,
             locateTarget = groupLocateTarget,
             canReorder = canReorder,
             doubleColumnDisplay = doubleColumnDisplay,
+            listState = listState,
+            gridState = gridState,
             actions = actions,
             onLocateHandled = { groupLocateTarget?.let { mainViewModel.onAction(MainAction.LocateHandled(it)) } },
             onMoveServer = { from, to ->
                 mainViewModel.onAction(MainAction.MoveServer(groupId, from, to))
             },
-            contentPadding = contentPadding
+            contentPadding = effectivePadding
         )
+    }
+
+    if (usageInfo != null) {
+        val density = LocalDensity.current
+        val layoutDirection = LocalLayoutDirection.current
+        val scope = rememberCoroutineScope()
+        val baseTopPadding = contentPadding.calculateTopPadding()
+        val hasTopTabBar = baseTopPadding > 0.dp
+        val collapseState = remember(groupId, scope) { SubscriptionInfoCollapseState(scope) }
+        val extraTuckPx = if (hasTopTabBar) with(density) { 10.dp.toPx() } else 0f
+
+        SideEffect {
+            collapseState.extraTuckPx = extraTuckPx
+            collapseState.fadeWhileTucking = hasTopTabBar
+        }
+
+        val infoHeightDp = with(density) { collapseState.cardHeightPx.toDp() }
+        val listContentPadding = PaddingValues(
+            start = contentPadding.calculateStartPadding(layoutDirection),
+            top = baseTopPadding + infoHeightDp,
+            end = contentPadding.calculateEndPadding(layoutDirection),
+            bottom = contentPadding.calculateBottomPadding()
+        )
+        val backdropLayer = rememberGraphicsLayer()
+        val backgroundColor = MaterialTheme.colorScheme.background
+        var backdropCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+        var cardSlotCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+
+        val nestedScrollConnection = remember(collapseState, doubleColumnDisplay, listState, gridState) {
+            fun currentTopOffset(): Int? = if (doubleColumnDisplay) {
+                if (gridState.firstVisibleItemIndex == 0) gridState.firstVisibleItemScrollOffset else null
+            } else {
+                if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset else null
+            }
+
+            object : NestedScrollConnection {
+                override fun onPostScroll(
+                    consumed: Offset,
+                    available: Offset,
+                    source: NestedScrollSource
+                ): Offset {
+                    if (consumed.y != 0f) {
+                        collapseState.onListScrolled(
+                            consumedY = consumed.y,
+                            topScrollOffsetPx = currentTopOffset()
+                        )
+                    }
+                    return Offset.Zero
+                }
+
+                override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                    collapseState.onFlingFinished(
+                        velocityY = consumed.y + available.y,
+                        topScrollOffsetPx = currentTopOffset()
+                    )
+                    return Velocity.Zero
+                }
+            }
+        }
+
+        LaunchedEffect(listState, gridState, doubleColumnDisplay, collapseState) {
+            snapshotFlow {
+                val isScrolling = if (doubleColumnDisplay) {
+                    gridState.isScrollInProgress
+                } else {
+                    listState.isScrollInProgress
+                }
+                val topOffset = if (doubleColumnDisplay) {
+                    if (gridState.firstVisibleItemIndex == 0) gridState.firstVisibleItemScrollOffset else null
+                } else {
+                    if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset else null
+                }
+                Triple(isScrolling, topOffset, collapseState.cardHeightPx)
+            }.collect { (isScrolling, topOffset, heightPx) ->
+                if (!isScrolling && topOffset == 0 && heightPx > 0 && collapseState.heightOffsetPx < 0f) {
+                    collapseState.ensureExpandedAtTop()
+                }
+            }
+        }
+
+        // The box floats over the scrolling server list with no opaque wrapper behind it.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clipToBounds()
+                .nestedScroll(nestedScrollConnection)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .onPlaced { backdropCoords = it }
+                    .drawWithContent {
+                        val shouldRecord = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                            collapseState.collapseFraction < 1f &&
+                            size.width >= 1f &&
+                            size.height >= 1f
+                        if (shouldRecord) {
+                            backdropLayer.record {
+                                drawRect(backgroundColor)
+                                this@drawWithContent.drawContent()
+                            }
+                            drawLayer(backdropLayer)
+                        } else {
+                            drawContent()
+                        }
+                    }
+            ) {
+                serverListContent(listContentPadding)
+            }
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = baseTopPadding)
+            ) {
+                SubscriptionInfoCard(
+                    info = usageInfo,
+                    fallbackTitle = groupTitle,
+                    onOpenLink = onOpenLink,
+                    onRefresh = { mainViewModel.onAction(MainAction.UpdateGroupSubscription(groupId)) },
+                    modifier = Modifier.onSizeChanged { collapseState.updateCardHeight(it.height) },
+                    backdropLayer = backdropLayer,
+                    backdropColor = backgroundColor,
+                    cardOriginInBackdrop = {
+                        val b = backdropCoords
+                        val c = cardSlotCoords
+                        val staticOrigin = if (b != null && c != null && b.isAttached && c.isAttached) {
+                            b.localPositionOf(c, Offset.Zero)
+                        } else {
+                            with(density) {
+                                Offset(12.dp.toPx(), baseTopPadding.toPx() + 4.dp.toPx())
+                            }
+                        }
+                        Offset(staticOrigin.x, staticOrigin.y + collapseState.translationYPx)
+                    },
+                    backdropInvalidator = {
+                        val scrollTick = if (doubleColumnDisplay) {
+                            gridState.firstVisibleItemIndex xor gridState.firstVisibleItemScrollOffset
+                        } else {
+                            listState.firstVisibleItemIndex xor listState.firstVisibleItemScrollOffset
+                        }
+                        if (scrollTick == Int.MIN_VALUE && groupState.rows.isEmpty()) Unit
+                    },
+                    translationYPx = { collapseState.translationYPx },
+                    cardAlpha = { collapseState.cardAlpha },
+                    onCardSlotPlaced = { cardSlotCoords = it },
+                )
+            }
+        }
+    } else {
+        serverListContent(contentPadding)
     }
 }
 
@@ -237,6 +389,8 @@ private fun ServerListPage(
     locateTarget: LocateTarget?,
     canReorder: Boolean,
     doubleColumnDisplay: Boolean,
+    listState: LazyListState,
+    gridState: LazyGridState,
     actions: ServerRowActions,
     onLocateHandled: () -> Unit,
     onMoveServer: (String, String) -> Unit,
@@ -246,8 +400,6 @@ private fun ServerListPage(
         if (from is String && to is String) onMoveServer(from, to)
     }
 
-    val listState = rememberLazyListState()
-    val gridState = rememberLazyGridState()
     if (doubleColumnDisplay) {
         val reorderableGridState = if (canReorder) {
             rememberReorderableLazyGridState(gridState) { from, to ->
