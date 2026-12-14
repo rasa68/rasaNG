@@ -14,6 +14,11 @@ import org.junit.jupiter.api.Test
 class UtilsTest {
 
     @Test
+    fun test_isXray() {
+        assertTrue(Utils.isXray())
+    }
+
+    @Test
     fun test_parseInt() {
         assertEquals(Utils.parseInt("1234"), 1234)
     }

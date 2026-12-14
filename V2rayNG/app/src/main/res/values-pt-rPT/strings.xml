@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">v2rayNG</string>
+    <string name="app_name" translatable="false">rasaNG</string>
     <string name="app_widget_name">Alternar</string>
     <string name="app_tile_name">Alternar</string>
     <string name="app_tile_first_use">Adicione um perfil na aplicação antes de usar esta funcionalidade.</string>
@@ -14,7 +14,7 @@
     <string name="pull_down_to_refresh">Puxe para baixo para atualizar!</string>
 
     <!-- Notifications -->
-    <string name="notification_channel_service">Serviço do v2rayNG</string>
+    <string name="notification_channel_service">Serviço do rasaNG</string>
     <string name="notification_channel_subscription_updates">Atualizações de subscrições</string>
     <string name="notification_channel_connection_checks">Verificações de ligação</string>
     <string name="notification_action_stop_v2ray">Parar</string>

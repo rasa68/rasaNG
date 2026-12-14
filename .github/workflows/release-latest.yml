@@ -1,4 +1,4 @@
-name: Build and Release (rasa)
+name: Build and Release (rasaNG)
 
 on:
   workflow_dispatch:
@@ -106,7 +106,7 @@ jobs:
         N=${{ github.run_number }}
         sed -i "s/versionCode = $BASE_CODE/versionCode = $((BASE_CODE + N))/" $GRADLE
         sed -i "s/versionName = \"$BASE_NAME\"/versionName = \"$BASE_NAME.$N\"/" $GRADLE
-        sed -i 's/"v2rayNG_/"rasa_/g' $GRADLE
+        sed -i 's/"v2rayNG_/"rasaNG_/g' $GRADLE
         echo "version=$BASE_NAME.$N" >> $GITHUB_OUTPUT
         grep -n "versionCode\|versionName" $GRADLE | head -4
 
@@ -179,6 +179,6 @@ jobs:
           ls -la files
           gh release create "v$VERSION" files/*.apk \
             --target "${{ github.sha }}" \
-            --title "rasa $VERSION" \
-            --notes "${NOTES:-rasa $VERSION. Signed with the rasa release key, so it installs over the previous rasa build as an update.}" \
+            --title "rasaNG $VERSION" \
+            --notes "${NOTES:-rasaNG $VERSION. Signed with the rasaNG release key, so it installs over the previous rasaNG build as an update.}" \
             --latest
