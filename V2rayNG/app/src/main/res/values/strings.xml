@@ -607,6 +607,16 @@
     <string name="title_pref_download_test_timeout">Download time test: maximum wait time (seconds)</string>
     <string name="title_pref_download_test_concurrency">Download time test: concurrent tests</string>
     <string name="server_test_delay_seconds_value">%1$.1f s</string>
+    <string name="title_upload_speed_selected_server">Upload speed test (selected)</string>
+    <string name="title_pref_upload_test_size">Upload speed test: size (KB)</string>
+    <string name="title_pref_upload_test_timeout">Upload speed test: maximum wait time (seconds)</string>
+    <string name="toast_no_selected_config">No config is currently selected</string>
+    <string name="upload_speed_toast_success">Upload speed: %1$s (%2$s)</string>
+    <string name="upload_speed_status_line1">Upload: %1$s (%2$s)</string>
+    <string name="upload_speed_status_line2">%1$s · %2$d KB in %3$.1f s</string>
+    <string name="upload_speed_failed">Upload failed: %1$s</string>
+    <string name="upload_speed_dialog_success">Config: %1$s\nAverage upload speed: %2$s (%3$s)\nUploaded size: %4$d KB\nDuration: %5$.2f s</string>
+    <string name="upload_speed_dialog_failure">Config: %1$s\nUpload test failed: %2$s</string>
 
     <string name="action_exit">Exit</string>
     <string name="action_back">Back</string>

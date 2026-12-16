@@ -252,6 +252,7 @@ private fun MainMoreMenuAction.dispatch(onAction: (MainAction) -> Unit, onBulkDe
         MainMoreMenuAction.TestAll -> onAction(MainAction.TestAllServers)
         MainMoreMenuAction.TestAllDownloadTime -> onAction(MainAction.TestDownloadTimeAllServers)
         MainMoreMenuAction.TestAllRealPing -> onAction(MainAction.TestRealAllServers)
+        MainMoreMenuAction.TestSelectedUploadSpeed -> onAction(MainAction.TestSelectedUploadSpeed)
         MainMoreMenuAction.UpdateSubscriptions -> onAction(MainAction.UpdateSubscriptions)
     }
 }

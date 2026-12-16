@@ -19,6 +19,7 @@ import com.v2ray.ang.dto.ConnectionTestResult
 import com.v2ray.ang.dto.GroupMapItem
 import com.v2ray.ang.dto.LocateTarget
 import com.v2ray.ang.dto.RealPingResult
+import com.v2ray.ang.dto.UploadSpeedTestResult
 import com.v2ray.ang.dto.TestServiceMessage
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.dto.entities.ServerAffiliationInfo
@@ -34,6 +35,7 @@ import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SubscriptionInfoParser
 import com.v2ray.ang.handler.SubscriptionUpdater
+import com.v2ray.ang.handler.UploadSpeedCalculator
 import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.ui.mobile.main.MainServiceEvent
@@ -143,6 +145,9 @@ class MainViewModel(
                 )
 
                 AppConfig.MSG_MEASURE_CONFIG_CANCEL -> MainServiceEvent.MeasureConfigCancelled(requestId)
+                AppConfig.MSG_MEASURE_UPLOAD_SPEED_RESULT -> safeIntent
+                    .serializable<UploadSpeedTestResult>("content")
+                    ?.let { MainServiceEvent.MeasureUploadSpeedResult(it, requestId) }
 
                 AppConfig.MSG_SUB_UPDATE_FINISH -> MainServiceEvent.SubUpdateFinish
 
@@ -289,6 +294,28 @@ class MainViewModel(
                 }
             }
 
+            is MainServiceEvent.MeasureUploadSpeedResult -> {
+                if (testRequests.completeBulk(event.requestId) != null) {
+                    _uiState.update { state ->
+                        state.copy(
+                            isTesting = testRequests.isTesting,
+                            status = MainStatus.UploadSpeedTest(event.result),
+                            uploadSpeedDialogResult = event.result,
+                        )
+                    }
+                    if (event.result.isSuccess) {
+                        val speed = UploadSpeedCalculator.formatBytesPerSecond(event.result.speedBytesPerSecond)
+                        val mbps = UploadSpeedCalculator.formatMbps(event.result.speedBytesPerSecond)
+                        toastSuccess(getString(R.string.upload_speed_toast_success, speed, mbps))
+                    } else {
+                        val detail = event.result.errorMessage.ifBlank {
+                            getString(R.string.connection_test_empty_message)
+                        }
+                        toastError(getString(R.string.upload_speed_failed, detail))
+                    }
+                }
+            }
+
             MainServiceEvent.SubUpdateFinish -> {
                 setupGroupTab(forceRefresh = true)
             }
@@ -339,6 +366,7 @@ class MainViewModel(
         )
 
         is MainStatus.ConnectionTest -> formatConnectionTestResult(status.result)
+        is MainStatus.UploadSpeedTest -> formatUploadSpeedStatus(status.result)
     }
 
     private fun formatConnectionTestResult(result: ConnectionTestResult): String {
@@ -363,6 +391,38 @@ class MainViewModel(
 
         val unknown = getString(R.string.value_unknown)
         return "$status\n(${result.country ?: unknown}) ${result.ipAddress ?: unknown}"
+    }
+
+    private fun formatUploadSpeedStatus(result: UploadSpeedTestResult): String {
+        val configName = result.serverName.ifBlank { getString(R.string.value_unknown) }
+        if (!result.isSuccess) {
+            val detail = result.errorMessage.ifBlank {
+                getString(R.string.connection_test_empty_message)
+            }
+            return "${getString(R.string.upload_speed_failed, detail)}\n$configName"
+        }
+        val speed = UploadSpeedCalculator.formatBytesPerSecond(result.speedBytesPerSecond)
+        val mbps = UploadSpeedCalculator.formatMbps(result.speedBytesPerSecond)
+        val uploadedKb = UploadSpeedCalculator.bytesToKb(result.bytesUploaded)
+        val durationSec = result.elapsedMillis / 1000.0
+        val line1 = getString(R.string.upload_speed_status_line1, speed, mbps)
+        val line2 = getString(R.string.upload_speed_status_line2, configName, uploadedKb, durationSec)
+        return "$line1\n$line2"
+    }
+
+    internal fun formatUploadSpeedDialogMessage(result: UploadSpeedTestResult): String {
+        val configName = result.serverName.ifBlank { getString(R.string.value_unknown) }
+        if (!result.isSuccess) {
+            val detail = result.errorMessage.ifBlank {
+                getString(R.string.connection_test_empty_message)
+            }
+            return getString(R.string.upload_speed_dialog_failure, configName, detail)
+        }
+        val speed = UploadSpeedCalculator.formatBytesPerSecond(result.speedBytesPerSecond)
+        val mbps = UploadSpeedCalculator.formatMbps(result.speedBytesPerSecond)
+        val uploadedKb = UploadSpeedCalculator.bytesToKb(result.bytesUploaded)
+        val durationSec = result.elapsedMillis / 1000.0
+        return getString(R.string.upload_speed_dialog_success, configName, speed, mbps, uploadedKb, durationSec)
     }
 
     // ---------- Public state accessors ----------
@@ -394,6 +454,7 @@ class MainViewModel(
             MainAction.RefreshGroups -> setupGroupTab(forceRefresh = true)
             MainAction.TestAllServers -> testAllRealPing(true)
             MainAction.TestRealAllServers -> testAllRealPing()
+            MainAction.TestSelectedUploadSpeed -> testSelectedServerUploadSpeed()
             MainAction.TestDownloadTimeAllServers -> testAllRealPing(downloadTime = true)
             MainAction.RemoveAllServers -> removeAllServerAsync()
             MainAction.RemoveDuplicateServers -> removeDuplicateServerAsync()
@@ -426,6 +487,10 @@ class MainViewModel(
 
             MainAction.DismissQRCodeDialog -> {
                 _uiState.update { it.copy(shareQRCodeBitmap = null) }
+            }
+
+            MainAction.DismissUploadSpeedResult -> {
+                _uiState.update { it.copy(uploadSpeedDialogResult = null) }
             }
 
             MainAction.Exit,
@@ -1027,6 +1092,43 @@ class MainViewModel(
         testResultFlushJob?.cancel()
         testResultFlushJob = null
         pendingTestResults.clear()
+    }
+
+    fun testSelectedServerUploadSpeed() {
+        val selectedGuid = uiState.value.selectedGuid?.takeIf { it.isNotBlank() }
+            ?: getSelectServer()?.takeIf { it.isNotBlank() }
+        if (selectedGuid == null) {
+            toastError(R.string.toast_no_selected_config)
+            return
+        }
+
+        cancelAllPing()
+        val groupId = uiState.value.selectedGroupId
+        val request = testRequests.beginBulk(groupId)
+        val message = TestServiceMessage(
+            key = AppConfig.MSG_MEASURE_CONFIG_START,
+            subscriptionId = groupId,
+            serverGuids = listOf(selectedGuid),
+            uploadSpeed = true,
+        )
+        _uiState.update {
+            it.copy(
+                isTesting = true,
+                status = MainStatus.Testing,
+                uploadSpeedDialogResult = null,
+            )
+        }
+        bulkTestJob = viewModelScope.launch {
+            val exists = withContext(ioDispatcher) { decodeServerConfig(selectedGuid) != null }
+            if (!exists) {
+                if (testRequests.completeBulk(request.id) != null) {
+                    resetTestStatus()
+                }
+                toastError(R.string.toast_no_selected_config)
+                return@launch
+            }
+            sendMsg2TestService(message, request.id)
+        }
     }
 
     fun testCurrentServerRealPing() {

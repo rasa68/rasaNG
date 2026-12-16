@@ -5,6 +5,7 @@ import com.v2ray.ang.dto.ConnectionTestResult
 import com.v2ray.ang.dto.GroupMapItem
 import com.v2ray.ang.dto.LocateTarget
 import com.v2ray.ang.dto.RealPingResult
+import com.v2ray.ang.dto.UploadSpeedTestResult
 import com.v2ray.ang.dto.entities.ProfileItem
 import java.util.UUID
 
@@ -15,6 +16,7 @@ sealed interface MainStatus {
     data object Testing : MainStatus
     data class TestProgress(val progress: String) : MainStatus
     data class ConnectionTest(val result: ConnectionTestResult) : MainStatus
+    data class UploadSpeedTest(val result: UploadSpeedTestResult) : MainStatus
 }
 
 /**
@@ -31,7 +33,8 @@ data class MainUiState(
     val locateTarget: LocateTarget? = null,
     val confirmRemove: Boolean = false,
     val doubleColumnDisplay: Boolean = false,
-    val shareQRCodeBitmap: Bitmap? = null
+    val shareQRCodeBitmap: Bitmap? = null,
+    val uploadSpeedDialogResult: UploadSpeedTestResult? = null
 )
 
 /**
@@ -44,6 +47,8 @@ sealed interface MainAction {
     data object TestCurrentServer : MainAction
     data object TestAllServers : MainAction
     data object TestRealAllServers : MainAction
+    data object TestSelectedUploadSpeed : MainAction
+    data object DismissUploadSpeedResult : MainAction
     data object TestDownloadTimeAllServers : MainAction
     data object RemoveAllServers : MainAction
     data object RemoveDuplicateServers : MainAction
@@ -95,6 +100,7 @@ sealed class MainServiceEvent {
     data class MeasureConfigNotify(val progress: String, val requestId: String) : MainServiceEvent()
     data class MeasureConfigFinish(val requestId: String) : MainServiceEvent()
     data class MeasureConfigCancelled(val requestId: String) : MainServiceEvent()
+    data class MeasureUploadSpeedResult(val result: UploadSpeedTestResult, val requestId: String) : MainServiceEvent()
     data object SubUpdateFinish : MainServiceEvent()
 }
 

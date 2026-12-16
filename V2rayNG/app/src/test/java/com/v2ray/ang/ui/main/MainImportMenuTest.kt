@@ -11,8 +11,17 @@ class MainImportMenuTest {
 
     @Test
     fun tvMoreMenuLeavesRestartToTheToolbarAndOmitsDeleteAll() {
-        assertEquals(listOf(MainMoreMenuAction.RestartService, MainMoreMenuAction.DeleteAll, MainMoreMenuAction.UpdateSubscriptionsMore),
-            MainMoreMenuAction.entries - tvMoreMenuActions.toSet())
+        assertEquals(
+            listOf(MainMoreMenuAction.RestartService, MainMoreMenuAction.DeleteAll, MainMoreMenuAction.UpdateSubscriptionsMore),
+            MainMoreMenuAction.entries - tvMoreMenuActions.toSet(),
+        )
+    }
+
+    @Test
+    fun selectedUploadTestAppearsDirectlyBelowRealDelays() {
+        val entries = MainMoreMenuAction.entries
+        val realDelayIndex = entries.indexOf(MainMoreMenuAction.TestAllRealPing)
+        assertEquals(realDelayIndex + 1, entries.indexOf(MainMoreMenuAction.TestSelectedUploadSpeed))
     }
 
     @Test

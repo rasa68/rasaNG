@@ -142,6 +142,12 @@ fun MainScreen(
     if (shareQRCodeBitmap != null) {
         QRCodeDialog(bitmap = shareQRCodeBitmap, onDismiss = { onAction(MainAction.DismissQRCodeDialog) })
     }
+    uiState.uploadSpeedDialogResult?.let { result ->
+        UploadSpeedResultDialog(
+            message = mainViewModel.formatUploadSpeedDialogMessage(result),
+            onDismiss = { onAction(MainAction.DismissUploadSpeedResult) },
+        )
+    }
     if (showSubscriptionUpdateDialog) {
         SubscriptionUpdateDialog(
             onLoadingStateChanged = { loading -> mainViewModel.setLoading(loading) },
@@ -194,6 +200,7 @@ fun MainScreen(
                             MainMoreMenuAction.SortByTestResults -> onAction(MainAction.SortByTestResults)
                             MainMoreMenuAction.TestAll -> onAction(MainAction.TestAllServers)
                             MainMoreMenuAction.TestAllRealPing -> onAction(MainAction.TestRealAllServers)
+                            MainMoreMenuAction.TestSelectedUploadSpeed -> onAction(MainAction.TestSelectedUploadSpeed)
                             MainMoreMenuAction.TestAllDownloadTime -> onAction(MainAction.TestDownloadTimeAllServers)
                             MainMoreMenuAction.UpdateSubscriptions -> onAction(MainAction.UpdateSubscriptions)
                             MainMoreMenuAction.UpdateSubscriptionsMore -> showSubscriptionUpdateDialog = true

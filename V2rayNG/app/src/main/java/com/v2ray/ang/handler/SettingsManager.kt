@@ -414,6 +414,31 @@ object SettingsManager {
         return value.coerceIn(1, 32)
     }
 
+    /** Size in KB uploaded when measuring the selected config's average upload speed (default 2000 KB). */
+    fun getUploadTestSizeKb(): Int =
+        clampUploadTestSizeKb(MmkvManager.decodeSettingsString(AppConfig.PREF_UPLOAD_TEST_SIZE_KB))
+
+    /** Maximum wait time in seconds for the selected config upload speed test (default 30 s). */
+    fun getUploadTestTimeoutSeconds(): Int =
+        clampUploadTestTimeoutSeconds(MmkvManager.decodeSettingsString(AppConfig.PREF_UPLOAD_TEST_TIMEOUT))
+
+    internal fun clampUploadTestSizeKb(raw: String?): Int {
+        val value = raw?.trim()?.toIntOrNull() ?: DEFAULT_UPLOAD_TEST_SIZE_KB
+        return value.coerceIn(MIN_UPLOAD_TEST_SIZE_KB, MAX_UPLOAD_TEST_SIZE_KB)
+    }
+
+    internal fun clampUploadTestTimeoutSeconds(raw: String?): Int {
+        val value = raw?.trim()?.toIntOrNull() ?: DEFAULT_UPLOAD_TEST_TIMEOUT_SECONDS
+        return value.coerceIn(MIN_UPLOAD_TEST_TIMEOUT_SECONDS, MAX_UPLOAD_TEST_TIMEOUT_SECONDS)
+    }
+
+    internal const val DEFAULT_UPLOAD_TEST_SIZE_KB = 2000
+    internal const val MIN_UPLOAD_TEST_SIZE_KB = 1
+    internal const val MAX_UPLOAD_TEST_SIZE_KB = 51200
+    internal const val DEFAULT_UPLOAD_TEST_TIMEOUT_SECONDS = 30
+    internal const val MIN_UPLOAD_TEST_TIMEOUT_SECONDS = 1
+    internal const val MAX_UPLOAD_TEST_TIMEOUT_SECONDS = 300
+
     fun getRealPingConcurrency(): Int {
         val value = MmkvManager.decodeSettingsString(AppConfig.PREF_REAL_PING_CONCURRENCY)?.toIntOrNull() ?: 16
         return value.coerceIn(1, 128)

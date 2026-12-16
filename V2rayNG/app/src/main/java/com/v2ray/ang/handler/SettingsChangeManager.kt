@@ -25,6 +25,8 @@ object SettingsChangeManager {
         AppConfig.PREF_DOWNLOAD_TEST_SIZE_KB,
         AppConfig.PREF_DOWNLOAD_TEST_TIMEOUT,
         AppConfig.PREF_DOWNLOAD_TEST_CONCURRENCY,
+        AppConfig.PREF_UPLOAD_TEST_SIZE_KB,
+        AppConfig.PREF_UPLOAD_TEST_TIMEOUT,
     )
 
     /**

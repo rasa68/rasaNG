@@ -168,6 +168,8 @@ fun SettingsScreen(
     var downloadTestSizeKb by rememberMmkvString(AppConfig.PREF_DOWNLOAD_TEST_SIZE_KB, "100")
     var downloadTestTimeout by rememberMmkvString(AppConfig.PREF_DOWNLOAD_TEST_TIMEOUT, "10")
     var downloadTestConcurrency by rememberMmkvString(AppConfig.PREF_DOWNLOAD_TEST_CONCURRENCY, "4")
+    var uploadTestSizeKb by rememberMmkvString(AppConfig.PREF_UPLOAD_TEST_SIZE_KB, "2000")
+    var uploadTestTimeout by rememberMmkvString(AppConfig.PREF_UPLOAD_TEST_TIMEOUT, "30")
     var ipApiUrl by rememberMmkvString(AppConfig.PREF_IP_API_URL, "")
     var autoRemoveInvalidAfterTest by rememberMmkvBool(AppConfig.PREF_AUTO_REMOVE_INVALID_AFTER_TEST, false)
     var autoSortAfterTest by rememberMmkvBool(AppConfig.PREF_AUTO_SORT_AFTER_TEST, false)
@@ -699,6 +701,18 @@ fun SettingsScreen(
                     value = downloadTestConcurrency,
                     keyboardNumber = true,
                     onValueChanged = { downloadTestConcurrency = it }
+                )
+                SettingsEditItem(
+                    title = stringResource(R.string.title_pref_upload_test_size),
+                    value = uploadTestSizeKb,
+                    keyboardNumber = true,
+                    onValueChanged = { uploadTestSizeKb = it }
+                )
+                SettingsEditItem(
+                    title = stringResource(R.string.title_pref_upload_test_timeout),
+                    value = uploadTestTimeout,
+                    keyboardNumber = true,
+                    onValueChanged = { uploadTestTimeout = it }
                 )
                 SettingsEditItem(
                     title = stringResource(R.string.title_pref_ip_api_url),

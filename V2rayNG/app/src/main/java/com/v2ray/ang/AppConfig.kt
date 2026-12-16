@@ -102,8 +102,12 @@ object AppConfig {
     const val PREF_DOWNLOAD_TEST_SIZE_KB = "pref_download_test_size_kb"
     const val PREF_DOWNLOAD_TEST_TIMEOUT = "pref_download_test_timeout"
     const val PREF_DOWNLOAD_TEST_CONCURRENCY = "pref_download_test_concurrency"
+    const val PREF_UPLOAD_TEST_SIZE_KB = "pref_upload_test_size_kb"
+    const val PREF_UPLOAD_TEST_TIMEOUT = "pref_upload_test_timeout"
     /** Public endpoint that returns exactly the requested number of bytes (Cloudflare's speed test). */
     const val DOWNLOAD_TEST_URL = "https://speed.cloudflare.com/__down?bytes=%d"
+    /** Public endpoint that accepts binary POST payloads to measure upload speed (Cloudflare's speed test). */
+    const val UPLOAD_TEST_URL = "https://speed.cloudflare.com/__up"
 
     /** Cache keys. */
     const val CACHE_SUBSCRIPTION_ID = "cache_subscription_id"
@@ -217,6 +221,7 @@ object AppConfig {
     const val MSG_MEASURE_CONFIG_SUCCESS = 72
     const val MSG_MEASURE_CONFIG_NOTIFY = 73
     const val MSG_MEASURE_CONFIG_FINISH = 74
+    const val MSG_MEASURE_UPLOAD_SPEED_RESULT = 75
 
     const val MSG_SUB_UPDATE_START = 8
     const val MSG_SUB_UPDATE_CANCEL = 81

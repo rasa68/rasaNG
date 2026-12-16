@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.ui.res.stringResource
 import com.v2ray.ang.R
+import com.v2ray.ang.ui.mobile.compose.ConfirmDialog
 import com.v2ray.ang.ui.mobile.compose.DeleteConfirmDialog
 
 data class ServerDeleteTarget(
@@ -16,6 +17,21 @@ data class ServerDeleteTarget(
             restore = { ServerDeleteTarget(it[0], it[1]) },
         )
     }
+}
+
+@Composable
+fun UploadSpeedResultDialog(
+    message: String,
+    onDismiss: () -> Unit,
+) {
+    ConfirmDialog(
+        title = stringResource(R.string.title_upload_speed_selected_server),
+        message = message,
+        confirmText = stringResource(R.string.action_ok),
+        dismissText = null,
+        onConfirm = {},
+        onDismiss = onDismiss,
+    )
 }
 
 @Composable
