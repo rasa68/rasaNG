@@ -3,11 +3,13 @@ package com.v2ray.ang.ui.mobile.main.component
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -31,6 +33,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -219,6 +223,7 @@ fun MainScreen(
                 0.dp
             }
             val bottomBarHeight = with(density) { bottomBarHeightPx.toDp() }
+            val scrimColor = MaterialTheme.colorScheme.background
 
             Box(Modifier.fillMaxSize()) {
                 if (groups.isNotEmpty()) {
@@ -270,7 +275,6 @@ fun MainScreen(
                         }
 
                         if (showGroupTabs) {
-                            val scrimColor = MaterialTheme.colorScheme.background
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.TopCenter)
@@ -302,15 +306,55 @@ fun MainScreen(
                         }
                     }
                 }
-                MainBottomBar(
-                    displayText = displayText,
-                    isRunning = isRunning,
-                    isDarkTheme = isDarkTheme,
-                    onAction = onAction,
+                Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .onSizeChanged { bottomBarHeightPx = it.height }
-                )
+                        .fillMaxWidth()
+                ) {
+                    // Soft fade above the pill matching Telegram's bottom bar; keeps rows above clickable.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(16.dp)
+                            .background(
+                                Brush.verticalGradient(
+                                    0.0f to scrimColor.copy(alpha = 0f),
+                                    1.0f to scrimColor.copy(alpha = 0.45f),
+                                )
+                            )
+                    )
+                    // Fades and blocks pointer events across the sides, corners, and area below the pill
+                    // so slightly missing the connection bar never selects a config underneath it.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.verticalGradient(
+                                    0.0f to scrimColor.copy(alpha = 0.45f),
+                                    0.42f to scrimColor.copy(alpha = 0.88f),
+                                    0.75f to scrimColor,
+                                    1.0f to scrimColor,
+                                )
+                            )
+                            .onSizeChanged { bottomBarHeightPx = it.height }
+                            .pointerInput(Unit) {
+                                awaitPointerEventScope {
+                                    while (true) {
+                                        val event = awaitPointerEvent(PointerEventPass.Main)
+                                        event.changes.forEach { it.consume() }
+                                    }
+                                }
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        MainBottomBar(
+                            displayText = displayText,
+                            isRunning = isRunning,
+                            isDarkTheme = isDarkTheme,
+                            onAction = onAction,
+                        )
+                    }
+                }
             }
         }
     }
