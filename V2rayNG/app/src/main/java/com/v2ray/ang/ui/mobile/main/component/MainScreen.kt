@@ -319,7 +319,7 @@ fun MainScreen(
                             .background(
                                 Brush.verticalGradient(
                                     0.0f to scrimColor.copy(alpha = 0f),
-                                    1.0f to scrimColor.copy(alpha = 0.45f),
+                                    1.0f to scrimColor.copy(alpha = 0.14f),
                                 )
                             )
                     )
@@ -330,23 +330,29 @@ fun MainScreen(
                             .fillMaxWidth()
                             .background(
                                 Brush.verticalGradient(
-                                    0.0f to scrimColor.copy(alpha = 0.45f),
-                                    0.42f to scrimColor.copy(alpha = 0.88f),
-                                    0.75f to scrimColor,
-                                    1.0f to scrimColor,
+                                    0.0f to scrimColor.copy(alpha = 0.14f),
+                                    0.45f to scrimColor.copy(alpha = 0.38f),
+                                    0.78f to scrimColor.copy(alpha = 0.58f),
+                                    1.0f to scrimColor.copy(alpha = 0.68f),
                                 )
                             )
-                            .onSizeChanged { bottomBarHeightPx = it.height }
-                            .pointerInput(Unit) {
-                                awaitPointerEventScope {
-                                    while (true) {
-                                        val event = awaitPointerEvent(PointerEventPass.Main)
-                                        event.changes.forEach { it.consume() }
-                                    }
-                                }
-                            },
+                            .onSizeChanged { bottomBarHeightPx = it.height },
                         contentAlignment = Alignment.Center,
                     ) {
+                        // Sibling shield below MainBottomBar (not an ancestor) so taps on the bar
+                        // or FAB always work, while stray taps on sides/corners/bottom are consumed.
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .pointerInput(Unit) {
+                                    awaitPointerEventScope {
+                                        while (true) {
+                                            val event = awaitPointerEvent(PointerEventPass.Main)
+                                            event.changes.forEach { it.consume() }
+                                        }
+                                    }
+                                }
+                        )
                         MainBottomBar(
                             displayText = displayText,
                             isRunning = isRunning,
