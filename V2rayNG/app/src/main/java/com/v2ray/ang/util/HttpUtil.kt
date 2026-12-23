@@ -287,20 +287,22 @@ object HttpUtil {
         }
     }
 
+    enum class DownloadResult { Success, NotFound, Failure }
+
     /**
      * Downloads [request]'s URL into [targetFile].
      *
      * @param onProgress Called about every 100 ms with the bytes downloaded so far and the total size (-1 when unknown).
-     * @param isCancelled Polled between chunks; when it returns true the download stops and false is returned.
-     * @return true when the whole body was written.
+     * @param isCancelled Polled between chunks; when it returns true the download stops and [DownloadResult.Failure] is returned.
+     * @return [DownloadResult.Success] when the whole body was written, [DownloadResult.NotFound] on HTTP 404, or [DownloadResult.Failure] otherwise.
      */
     fun downloadToFile(
         request: UrlContentRequest,
         targetFile: File,
         onProgress: ((downloaded: Long, total: Long) -> Unit)? = null,
         isCancelled: () -> Boolean = { false }
-    ): Boolean {
-        val url = request.url ?: return false
+    ): DownloadResult {
+        val url = request.url ?: return DownloadResult.Failure
         val client = buildOkHttpClient(request.timeout, request.httpPort, request.proxyUsername, request.proxyPassword, followRedirects = true)
         val requestBuilder = Request.Builder()
             .url(url)
@@ -313,10 +315,10 @@ object HttpUtil {
         return try {
             client.newCall(requestBuilder.build()).execute().use { response ->
                 if (!response.isSuccessful) {
-                    LogUtil.w(AppConfig.TAG, "Failed to download file, code=${response.code}, url=$url")
-                    return false
+                    LogUtil.w(AppConfig.TAG, "Failed to download file, code=${response.code}")
+                    return if (response.code == 404) DownloadResult.NotFound else DownloadResult.Failure
                 }
-                val body = response.body ?: return false
+                val body = response.body
                 val total = body.contentLength()
                 body.byteStream().use { input ->
                     targetFile.outputStream().use { output ->
@@ -324,7 +326,7 @@ object HttpUtil {
                         var downloaded = 0L
                         var lastReport = 0L
                         while (true) {
-                            if (isCancelled()) return false
+                            if (isCancelled()) return DownloadResult.Failure
                             val read = input.read(buffer)
                             if (read < 0) break
                             output.write(buffer, 0, read)
@@ -338,11 +340,11 @@ object HttpUtil {
                         onProgress?.invoke(downloaded, total)
                     }
                 }
-                true
+                DownloadResult.Success
             }
         } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to download file: $url", e)
-            false
+            LogUtil.e(AppConfig.TAG, "Failed to download file", e)
+            DownloadResult.Failure
         }
     }
 

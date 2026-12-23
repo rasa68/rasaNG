@@ -78,12 +78,12 @@ object AppUpdateManager {
         val coroutineContext = currentCoroutineContext()
         val isCancelled = { !coroutineContext.isActive }
 
-        var ok = HttpUtil.downloadToFile(
+        var result = HttpUtil.downloadToFile(
             UrlContentRequest(url = url, timeout = DIRECT_TIMEOUT_MILLIS),
             file, onProgress, isCancelled
         )
-        if (!ok && !isCancelled()) {
-            ok = HttpUtil.downloadToFile(
+        if (result != HttpUtil.DownloadResult.Success && !isCancelled()) {
+            result = HttpUtil.downloadToFile(
                 UrlContentRequest(
                     url = url,
                     timeout = PROXY_TIMEOUT_MILLIS,
@@ -94,7 +94,7 @@ object AppUpdateManager {
                 file, onProgress, isCancelled
             )
         }
-        if (!ok) {
+        if (result != HttpUtil.DownloadResult.Success) {
             file.delete()
             if (isCancelled()) throw kotlinx.coroutines.CancellationException("Update download cancelled")
             throw IOException("Failed to download $url")
