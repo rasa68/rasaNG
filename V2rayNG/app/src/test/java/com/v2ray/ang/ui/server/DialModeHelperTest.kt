@@ -32,7 +32,7 @@ class DialModeHelperTest {
         assertNull(DialModeHelper.formatCustomDecoyDomain("trailing-.com"))
         assertNull(DialModeHelper.formatCustomDecoyDomain("example.com:443"))
         assertNull(DialModeHelper.formatCustomDecoyDomain("${"a".repeat(64)}.com"))
-        assertNull(DialModeHelper.formatCustomDecoyDomain("${"a".repeat(60)}.${"b".repeat(60)}.${"c".repeat(60)}.${"d".repeat(60)}.com"))
+        assertNull(DialModeHelper.formatCustomDecoyDomain("${"a".repeat(62)}.${"b".repeat(62)}.${"c".repeat(62)}.${"d".repeat(62)}.com"))
     }
 
     @Test

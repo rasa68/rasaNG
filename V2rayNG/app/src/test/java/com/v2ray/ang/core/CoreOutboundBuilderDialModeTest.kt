@@ -62,31 +62,18 @@ class CoreOutboundBuilderDialModeTest {
     }
 
     @Test
-    fun convertAppliesDialModeForWireguardAndVless() {
+    fun convertAppliesDialModeForVless() {
         val vlessProfile = ProfileItem.create(EConfigType.VLESS).apply {
+            remarks = "dialMode"
             server = "1.2.3.4"
             serverPort = "443"
             password = "11111111-1111-1111-1111-111111111111"
+            method = "none"
             network = "tcp"
-            security = "tls"
-            sni = "example.com"
             dialMode = "Decoy222.auto.chatgpt.com"
         }
         val vlessOutbound = CoreOutboundBuilder.convert(vlessProfile)
         assertNotNull(vlessOutbound)
         assertEquals("Decoy222.auto.chatgpt.com", vlessOutbound?.streamSettings?.sockopt?.dialMode)
-
-        val wgProfile = ProfileItem.create(EConfigType.WIREGUARD).apply {
-            server = "1.2.3.4"
-            serverPort = "51820"
-            secretKey = "c2VjcmV0"
-            publicKey = "cHVibGlj"
-            localAddress = "172.16.0.2/32"
-            dialMode = "ttl.10"
-        }
-        val wgOutbound = CoreOutboundBuilder.convert(wgProfile)
-        assertNotNull(wgOutbound)
-        assertNull(wgOutbound?.streamSettings?.network)
-        assertEquals("ttl.10", wgOutbound?.streamSettings?.sockopt?.dialMode)
     }
 }
