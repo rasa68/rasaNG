@@ -631,4 +631,14 @@
     <string name="action_clear">Clear</string>
     <string name="connection_connected_tv">Connected</string>
     <string name="server_lab_summary_mux_enabled">Lowers handshake latency, but may reduce throughput for streaming, downloads, or speed tests</string>
+    <string name="server_lab_dial_mode" translatable="false">dialMode</string>
+    <string name="dial_mode_preset_default">default</string>
+    <string name="dial_mode_supporting_text">Leave empty for default, pick a preset, or enter a custom Decoy222 domain</string>
+    <string name="dial_mode_custom_decoy_option">Custom Decoy222 domain…</string>
+    <string name="dial_mode_custom_decoy_title">Custom Decoy222 domain</string>
+    <string name="dial_mode_custom_decoy_label">Decoy domain</string>
+    <string name="dial_mode_custom_decoy_hint">Enter a domain name (e.g. chatgpt.com). Decoy222.auto. will be added automatically.</string>
+    <string name="dial_mode_custom_decoy_invalid">Enter a valid domain name, not an IP address</string>
+    <string name="dial_mode_preset_replace_title">Replace dialMode?</string>
+    <string name="dial_mode_preset_replace_message">Replace the current custom dialMode value with "%1$s"?</string>
 </resources>

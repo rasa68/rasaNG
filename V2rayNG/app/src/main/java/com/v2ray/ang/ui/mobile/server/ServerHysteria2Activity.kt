@@ -146,6 +146,10 @@ class ServerHysteria2Activity : BaseServerActivity() {
             state.finalMask,
             { state.finalMask = it }
         )
+        DialModeField(
+            value = state.dialMode,
+            onValueChange = { state.dialMode = it }
+        )
 
         Button(
             onClick = { viewModel.fetchCertificateFingerprint(state.toProfileItem(initialConfig), state) },

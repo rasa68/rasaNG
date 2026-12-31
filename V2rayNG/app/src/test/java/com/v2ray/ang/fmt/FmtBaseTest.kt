@@ -40,4 +40,16 @@ class FmtBaseTest {
         assertEquals("/ws", profile.path)
         assertEquals("name", profile.remarks)
     }
+
+    @Test
+    fun vlessLinkRoundTripsDialMode() {
+        val profile = VlessFmt.parse(
+            "vless://id@example.com:443?security=tls&type=tcp&dialMode=Decoy222.auto.example.org#name"
+        )
+        assertNotNull(profile)
+        assertEquals("Decoy222.auto.example.org", profile!!.dialMode)
+
+        val queryDic = fmt.getQueryDic(profile)
+        assertEquals("Decoy222.auto.example.org", queryDic["dialMode"])
+    }
 }

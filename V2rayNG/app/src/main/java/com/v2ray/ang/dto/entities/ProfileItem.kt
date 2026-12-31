@@ -48,6 +48,7 @@ data class ProfileItem(
     var xdriveSecrets: String? = null,
     var xdriveExtra: String? = null,
     var finalMask: String? = null,
+    var dialMode: String? = null,
 
     var security: String? = null,
     var sni: String? = null,

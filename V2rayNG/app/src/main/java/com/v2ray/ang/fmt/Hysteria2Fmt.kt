@@ -84,6 +84,8 @@ object Hysteria2Fmt : FmtBase() {
             dicQuery["pinSHA256"] = config.pinnedCA256.orEmpty()
         }
 
+        config.dialMode?.nullIfBlank()?.let { dicQuery["dialMode"] = it }
+
         return toUri(config, config.password, dicQuery)
     }
 }

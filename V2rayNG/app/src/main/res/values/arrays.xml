@@ -205,4 +205,18 @@
     </string-array>
 
 
+    <string-array name="dial_mode_preset_names" translatable="false">
+        <item>oob.0</item>
+        <item>oob.0,0</item>
+        <item>ttl.10</item>
+        <item>Decoy222.auto.chatgpt.com</item>
+    </string-array>
+
+    <string-array name="dial_mode_preset_values" translatable="false">
+        <item>oob.0</item>
+        <item>oob.0,0</item>
+        <item>ttl.10</item>
+        <item>Decoy222.auto.chatgpt.com</item>
+    </string-array>
+
 </resources>

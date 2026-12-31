@@ -140,6 +140,10 @@ class ServerMasqueActivity : BaseServerActivity() {
             state.finalMask,
             { state.finalMask = it }
         )
+        DialModeField(
+            value = state.dialMode,
+            onValueChange = { state.dialMode = it }
+        )
     }
 
     private companion object {

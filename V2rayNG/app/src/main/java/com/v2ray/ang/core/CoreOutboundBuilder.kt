@@ -39,7 +39,20 @@ object CoreOutboundBuilder {
         outbound ?: return null
         val ret = updateOutboundWithGlobalSettings(outbound, profileItem)
         if (!ret) return null
+        applyDialMode(outbound, profileItem)
         return outbound
+    }
+
+    /** Applies per-profile socket dialMode to an outbound, preserving existing stream and sockopt fields. */
+    internal fun applyDialMode(outbound: OutboundBean, profileItem: ProfileItem) {
+        val dialMode = profileItem.dialMode?.trim()?.nullIfBlank() ?: return
+        val stream = outbound.streamSettings ?: OutboundBean.StreamSettingsBean(network = null).also {
+            outbound.streamSettings = it
+        }
+        val sockopt = stream.sockopt ?: OutboundBean.StreamSettingsBean.SockoptBean().also {
+            stream.sockopt = it
+        }
+        sockopt.dialMode = dialMode
     }
 
     /** Applies global outbound options (mux, protocol-specific tweaks, etc.). */

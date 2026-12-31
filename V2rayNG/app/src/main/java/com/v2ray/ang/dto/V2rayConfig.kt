@@ -215,6 +215,7 @@ data class V2rayConfig(
                 var domainStrategy: String? = null,
                 var addressPortStrategy: String? = null,
                 var happyEyeballs: HappyEyeballsBean? = null,
+                var dialMode: String? = null,
             )
 
             data class HappyEyeballsBean(

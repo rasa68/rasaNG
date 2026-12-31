@@ -79,6 +79,11 @@ class ServerWireguardActivity : BaseServerActivity() {
             { state.finalMask = it }
         )
 
+        DialModeField(
+            value = state.dialMode,
+            onValueChange = { state.dialMode = it }
+        )
+
         FormTextField(
             stringResource(R.string.server_lab_remote_dns),
             state.remoteDNS,

@@ -78,6 +78,7 @@ class WireguardFmtTest {
             mtu = 1420
             reserved = "0,0,0"
             remarks = "Wireguard RoundTrip"
+            dialMode = "Decoy222.auto.example.org"
         }
 
         val exportedUri = AppConfig.WIREGUARD + WireguardFmt.toUri(original)
@@ -94,5 +95,6 @@ class WireguardFmtTest {
         assertEquals(original.mtu, reparsed.mtu)
         assertEquals(original.reserved, reparsed.reserved)
         assertEquals(original.remarks, reparsed.remarks)
+        assertEquals(original.dialMode, reparsed.dialMode)
     }
 }

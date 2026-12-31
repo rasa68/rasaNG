@@ -629,4 +629,14 @@
     <string name="action_more">بیشتر</string>
     <string name="action_clear">پاک کردن</string>
     <string name="connection_connected_tv">متصل است</string>
+    <string name="server_lab_dial_mode" translatable="false">dialMode</string>
+    <string name="dial_mode_preset_default">پیش‌فرض (خالی)</string>
+    <string name="dial_mode_supporting_text">برای حالت پیش‌فرض خالی بگذارید؛ از منو یک پیش‌تنظیم یا دامنه دلخواه Decoy222 انتخاب کنید</string>
+    <string name="dial_mode_custom_decoy_option">دامنه دلخواه Decoy222…</string>
+    <string name="dial_mode_custom_decoy_title">دامنه دلخواه Decoy222</string>
+    <string name="dial_mode_custom_decoy_label">دامنه فریب (Decoy)</string>
+    <string name="dial_mode_custom_decoy_hint">یک نام دامنه وارد کنید (مثلاً chatgpt.com). پیشوند Decoy222.auto. خودکار اضافه می‌شود.</string>
+    <string name="dial_mode_custom_decoy_invalid">یک نام دامنه معتبر وارد کنید (نه آدرس IP)</string>
+    <string name="dial_mode_preset_replace_title">جایگزینی dialMode؟</string>
+    <string name="dial_mode_preset_replace_message">مقدار سفارشی فعلی dialMode با «%1$s» جایگزین شود؟</string>
 </resources>
