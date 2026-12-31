@@ -21,7 +21,7 @@ android {
 
     defaultConfig {
         applicationId = "com.rasa.ng"
-        minSdk = 24
+        minSdk = 29
         targetSdk = 37
         versionCode = 768
         versionName = "2.4.8"
